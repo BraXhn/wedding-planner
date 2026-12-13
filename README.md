@@ -44,6 +44,7 @@ En självhostad bröllopsplanerare för Unraid. Den är liten (fem Python-beroen
 | **Roller** | Administratör, Redigerare, Toastmaster och Läsare. Toastmaster och Läsare ser allt men inte gästernas OSA-länkar och koder; Toastmaster får dessutom ändra tal och körschema. Alla inloggade kan bocka av tal som hållna. |
 | **Passkeys** | Logga in med Face ID, Touch ID eller enhetens kod i stället för lösenord och engångskod. Läggs till under Konto. Lösenordet finns kvar som reserv. |
 | **Aktivitet** | En tidslinje för administratörer: gästernas besök i portalen (högst ett per halvtimme och gäst), OSA-svar och ändringar av dem, leverantörer som öppnat sitt körschema samt inloggningar och misslyckade inloggningsförsök. Filter per typ och per gäst. Sparas i 90 dagar. Gästernas IP-adresser sparas inte; inloggningar visas med IP-adress. |
+| **Lås för länkar och koder** | När inbjudningarna är skickade ska koderna inte ändras. Med låset på (standard) går det inte att skapa en ny länk och kod för en gäst eller en ny länk till bordens QR-kod. Slås av under Inställningar → Länkar och koder om en kod verkligen måste bytas. |
 | **Backup** | En kopia av databasen varje dygn (de senaste 14 sparas) och nedladdning för administratörer |
 | **CSV-export** | Alla listor kan exporteras till Excel |
 

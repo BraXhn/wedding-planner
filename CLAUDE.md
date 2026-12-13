@@ -44,6 +44,7 @@ Appen ligger ute på internet; varje ändring håller dessa:
 - Uppladdade bilder kodas om med Pillow (tar bort EXIF/GPS); filnamn slumpas; allt skrivs under `DATA_DIR`. Dokument måste vara PDF (`%PDF-`), får slumpat filnamn och skickas alltid som bilaga (`Content-Disposition: attachment`), aldrig inbäddat.
 - Leverantörens delade länk visar aldrig gästuppgifter och anteckningar bara för leverantörens egna programpunkter.
 - Push-adresser från webbläsaren godkänns bara mot `push.ALLOWED_HOSTS` (https, port 443) – servern får aldrig anropa en adress som klienten valt fritt.
+- Gästernas länkar och koder ändras aldrig av en uppdatering eller omstart (migreringen fyller bara i tomma). Allt som byter en befintlig länk eller kod anropar `require_codes_unlocked()` (inställningen `lock_codes`, på som standard) – inbjudningarna är skickade.
 - Ny publik sökväg: lägg till den i bypass-tabellen för Cloudflare Access i `README.md`, annars når gästerna den inte.
 
 ## Tester

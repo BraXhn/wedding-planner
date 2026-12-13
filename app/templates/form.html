@@ -31,7 +31,9 @@
   {% if item.rsvp_at %}Svarade senast {{ item.rsvp_at }} (UTC).{% endif %}
   {% if item.invite_sent_at %}Inbjudan mejlad {{ item.invite_sent_at[:10] }}.{% endif %}
   {% if item.reminder_sent_at %}Påminnelse mejlad {{ item.reminder_sent_at[:10] }}.{% endif %}</p>
-  {% if can_write %}
+  {% if codes_locked %}
+  <p class="muted small">🔒 Länken och koden är låsta eftersom inbjudningarna är skickade. Låset slås av under <a href="/settings">Inställningar → Länkar och koder</a>.</p>
+  {% elif can_write %}
   <form method="post" action="/m/guests/{{ item.id }}/newlink" class="inline" data-confirm="Skapa ny länk och ny OSA-kod? De gamla – även utskrivna QR-koder – slutar fungera.">
     <input type="hidden" name="csrf" value="{{ user.csrf }}">
     <button class="linklike small">Skapa ny länk och kod</button>

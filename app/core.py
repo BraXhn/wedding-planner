@@ -95,6 +95,12 @@ def flag(settings: dict, key: str) -> bool:
     return settings.get(key) == "1"
 
 
+def require_codes_unlocked() -> None:
+    """Skydd mot misstag när inbjudningarna är skickade: nya länkar/koder kräver att låset slås av under Inställningar."""
+    if flag(get_settings(), "lock_codes"):
+        raise HTTPException(423, "Länkar och koder är låsta. Slå av ”Lås gästernas länkar och koder” under Inställningar först.")
+
+
 def today() -> dt.date:
     return dt.date.today()
 

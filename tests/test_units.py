@@ -246,5 +246,15 @@ with dbm.db() as c:
 ok(activity.purge() == 1, "aktivitet: rader äldre än 90 dagar rensas")
 with dbm.db() as c:
     ok([r["detail"] for r in c.execute("SELECT detail FROM activity")] == ["ny"], "aktivitet: nyare rader finns kvar")
+
+# ---------------------------------------------------------------- låset för länkar och koder är på som standard
+from app.core import flag as _flag, get_settings as _gs  # noqa: E402
+ok(_flag(_gs(), "lock_codes"), "lås: länkar och koder är låsta tills man slår av det")
+with dbm.db() as c:
+    c.execute("INSERT INTO guests (name, invited_count, rsvp, rsvp_token, rsvp_code) VALUES ('Kodtest', 1, 'pending', 'tok-som-ska-vara-kvar-123456', 'KODKVAR234')")
+dbm.init_db(); dbm.init_db()
+with dbm.db() as c:
+    ok(tuple(c.execute("SELECT rsvp_token, rsvp_code FROM guests WHERE name='Kodtest'").fetchone()) == ("tok-som-ska-vara-kvar-123456", "KODKVAR234"),
+       "omstart ändrar aldrig befintliga länkar och koder")
 print(f"\n{len(fails)} fel")
 sys.exit(1 if fails else 0)

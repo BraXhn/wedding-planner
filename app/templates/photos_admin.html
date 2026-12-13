@@ -21,7 +21,8 @@
       <div>
         <p class="muted small">Sätt QR-koden på borden. Gästerna kan också ladda upp via sin egen portal.</p>
         <div class="copyrow"><input id="upurl" value="{{ upload_url }}" readonly><button type="button" class="btn" data-copy="upurl">Kopiera</button></div>
-        {% if can_write %}
+        {% if codes_locked %}<p class="muted small">🔒 Länken är låst. Låset slås av under <a href="/settings">Inställningar → Länkar och koder</a>.</p>
+        {% elif can_write %}
         <form method="post" action="/photos/bulk" class="inline" data-confirm="Skapa ny länk? Utskrivna QR-koder slutar fungera.">
           <input type="hidden" name="csrf" value="{{ user.csrf }}"><button class="linklike small" name="action" value="new_token">Skapa ny länk</button>
         </form>{% endif %}

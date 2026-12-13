@@ -24,7 +24,7 @@ from . import db as dbm
 from .entities import TIMELINE_ORDER
 from .core import (
     MAX_UPLOAD_MB, TOKEN_RE, UPLOAD_IP, auth, client_ip, csrf_form, flag, get_settings, log, parse_date, public_base,
-    public_rate_limit, read_form, render, set_settings, today,
+    public_rate_limit, read_form, render, require_codes_unlocked, set_settings, today,
 )
 from .security import RateLimiter
 from .qr import qr_svg, qr_svg_fancy
@@ -260,7 +260,7 @@ async def admin_photos(request: Request):
     used = _used_bytes()
     with dbm.db() as c:
         greetings = c.execute("SELECT * FROM greetings ORDER BY hidden DESC, id DESC").fetchall()
-    return render(request, "photos_admin.html", user, settings=s, photos=photos, upload_url=url, greetings=greetings,
+    return render(request, "photos_admin.html", user, codes_locked=flag(s, "lock_codes"), settings=s, photos=photos, upload_url=url, greetings=greetings,
                   qr=Markup(qr_svg(url, "Q")), used_mb=round(used / 1024 / 1024, 1),
                   quota_mb=int(s.get("photo_quota_mb") or 5000), can_write=not user["readonly"], active="photos")
 
@@ -320,6 +320,7 @@ async def admin_bulk(request: Request):
         if action == "approve_all":
             c.execute("UPDATE photos SET hidden = 0")
         elif action == "new_token":
+            require_codes_unlocked()
             set_settings({"photo_token": secrets.token_urlsafe(18)})
             log.info("photo_token_rotated by=%s", user["username"])
         else:

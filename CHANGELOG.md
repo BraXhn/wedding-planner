@@ -1,6 +1,7 @@
 # Ändringslogg
 
 ## Ej släppt
+- **Lås för länkar och koder** (Inställningar → Länkar och koder, på som standard): knapparna ”Skapa ny länk och kod” på en gäst och ”Skapa ny länk” för bordens QR-kod är borta och servern nekar åtgärden tills låset slås av. Skyddar utskickade inbjudningar mot misstag.
 - **Aktivitet** (bara administratörer): tidslinje över gästernas besök, OSA-svar och ändringar, och inloggningar. Sparas i 90 dagar; gästernas IP-adresser sparas inte.
 - **Passkeys:** logga in med Face ID/Touch ID i stället för lösenord och engångskod. Läggs till under Konto.
 - **Planritning** under Placering: dra borden dit de står, vrid långbord, lägg till etiketter och skriv ut.
