@@ -8,8 +8,8 @@ from starlette.routing import Route
 
 from . import db as dbm
 from .core import (
-    SWISH_MSG_RE, auth, can_write, csrf_form, display, fill_task_deadlines, normalize_swish, get_settings, load_refs, log, move_task_deadlines, parse_date, parse_form,
-    public_base, render, set_settings, sync_speech_from_guest, today,
+    SWISH_MSG_RE, auth, can_write, csrf_form, display, fill_task_deadlines, flag, normalize_swish, get_settings, load_refs, log, move_task_deadlines, parse_date, parse_form,
+    public_base, render, require_codes_unlocked, set_settings, sync_speech_from_guest, today,
 )
 from .entities import ENTITIES, SETTINGS_FIELDS
 from .routes_mail import parse_addresses
@@ -167,7 +167,7 @@ async def item_form(request: Request):
         from .qr import qr_svg
         qr = Markup(qr_svg(f"{public_base(request)}/o/{row['rsvp_code']}"))  # SVG genererad av oss själva
         code = format_code(row["rsvp_code"])
-    ctx = dict(ent=ent, spec=spec, item=row, link=link, refs=refs, back=_back(ent, spec), qr=qr, code=code,
+    ctx = dict(codes_locked=flag(get_settings(), "lock_codes"), ent=ent, spec=spec, item=row, link=link, refs=refs, back=_back(ent, spec), qr=qr, code=code,
                osa_host=public_base(request).split("://", 1)[-1],
                active="seating" if ent == "tables" else ent)
 
@@ -279,10 +279,12 @@ async def task_deadlines(request: Request):
 async def guest_newlink(request: Request):
     user = auth(request, write=True)
     await csrf_form(request, user)
+    require_codes_unlocked()
     item_id = request.path_params["item_id"]
     with dbm.db() as c:
         get_item(c, "guests", item_id)
         c.execute("UPDATE guests SET rsvp_token = ?, rsvp_code = ? WHERE id = ?", (new_token(24), new_code(), item_id))
+    log.info("guest_newlink id=%s by=%s", item_id, user["username"])
     return RedirectResponse(f"/m/guests/{item_id}", 303)
 
 

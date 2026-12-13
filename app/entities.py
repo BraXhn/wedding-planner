@@ -357,6 +357,7 @@ SETTINGS_DEFAULTS = {
     "digest_enabled": "1",
     "capsule_enabled": "1",
     "quiz_open": "0",
+    "lock_codes": "1",
 }
 
 SETTINGS_FIELDS = [
@@ -392,6 +393,10 @@ SETTINGS_FIELDS = [
     F("gallery_public", "Gäster får se alla uppladdade bilder", "bool"),
     F("photo_moderation", "Granska bilder innan de visas för gäster", "bool"),
     F("photo_quota_mb", "Max lagring för bilder (MB)", "int", min=100, max=200_000),
+    S("Länkar och koder"),
+    F("lock_codes", "Lås gästernas länkar och koder", "bool",
+      help="Påslaget går det inte att skapa nya OSA-länkar och koder för en gäst eller en ny länk till bordens QR-kod. "
+           "Låt det vara på när inbjudningarna är skickade – en ny kod gör den utskickade ogiltig."),
     S("OSA-kort"),
     F("osa_card_footer", "Text under koden på OSA-korten", "textarea",
       help="Platshållare: {osa_senast} {namn} {antal} {datum} {brudpar} {plats}. Redigera gärna direkt på sidan OSA-kort med förhandsvisning."),

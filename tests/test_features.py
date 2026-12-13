@@ -988,6 +988,23 @@ ok(fmt.upper() in html(req(a, f"/m/guests/{g['id']}")), "gästsidan visar kod oc
 ok(req(client(), "/m/guests/qr", follow=False)[0] == 303 and req(client(), "/m/guests/qr.zip", follow=False)[0] == 303, "OSA-kort kräver inloggning")
 req(a, f"/m/guests/{g['id']}/newlink", {"csrf": c})
 ok(req(client(), f"/o/{g['rsvp_code']}", follow=False)[0] == 404, "ny länk → gammal QR-kod slutar fungera")
+# lås för länkar och koder (på från början; testernas inställningsformulär slår av det)
+gl = add_guest("Låstest", 2)[0]
+req(a, "/settings", {**SET, "lock_codes": "on"})
+before = [tuple(x) for x in q("SELECT id, rsvp_token, rsvp_code FROM guests ORDER BY id")]; ptok_before = q("SELECT value FROM settings WHERE key='photo_token'")[0][0]
+r = req(a, f"/m/guests/{gl}/newlink", {"csrf": c}); ok(r[0] == 423 and "låsta" in html(r), "lås: ny länk och kod för en gäst nekas")
+ok(req(a, "/photos/bulk", {"csrf": c, "action": "new_token"})[0] == 423, "lås: ny länk till bordens QR-kod nekas")
+ok([tuple(x) for x in q("SELECT id, rsvp_token, rsvp_code FROM guests ORDER BY id")] == before
+   and q("SELECT value FROM settings WHERE key='photo_token'")[0][0] == ptok_before, "lås: inga länkar eller koder ändrades")
+h = html(req(a, f"/m/guests/{gl}")); ok("/newlink" not in h and "🔒" in h and "rsvplink" in h, "lås: knappen är borta på gästen, länken visas fortfarande")
+h = html(req(a, "/photos")); ok('value="new_token"' not in h and "🔒" in h, "lås: knappen är borta under Bilder")
+ok(req(a, "/photos/bulk", {"csrf": c, "action": "approve_all"})[0] == 200, "lås: övriga åtgärder fungerar")
+req(a, f"/m/guests/{gl}", {"csrf": c, "name": "Omdöpt hushåll", "invited_count": 2, "rsvp": "pending", "side": "Gemensam"})
+ok(tuple(q("SELECT id, rsvp_token, rsvp_code FROM guests WHERE id=?", gl)[0]) in before and q("SELECT name FROM guests WHERE id=?", gl)[0][0] == "Omdöpt hushåll", "lås: att redigera en gäst ändrar aldrig länk eller kod")
+req(a, "/settings", SET)
+ok("/newlink" in html(req(a, f"/m/guests/{gl}")), "lås: avslaget visas knappen igen")
+req(a, f"/m/guests/{gl}/delete", {"csrf": c})
+
 for i in range(16): r = req(pub, "/osa", {"code": "BBBBB-BBBBC"})
 ok(r[0] == 429 and "många" in html(r), "gissning av koder stoppas (rate limit)")
 
