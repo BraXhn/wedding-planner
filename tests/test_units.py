@@ -238,5 +238,13 @@ needers = [{"id": 10, "ride_from": "uppsala ", "need": 2, "ride_with_id": None},
 plan = dict(suggest(drivers, needers))
 ok(plan.get(10) == 1 and plan.get(11) == 2 and 12 not in plan and 13 not in plan,
    f"samåkning: samma ort först, ingen bil överfylls, redan kopplade rörs inte ({plan})")
+
+# ---------------------------------------------------------------- aktivitet: rensning
+from app import activity  # noqa: E402
+with dbm.db() as c:
+    c.execute("INSERT INTO activity (kind, detail, at) VALUES ('login', 'gammal', datetime('now', '-91 days')), ('login', 'ny', datetime('now', '-89 days'))")
+ok(activity.purge() == 1, "aktivitet: rader äldre än 90 dagar rensas")
+with dbm.db() as c:
+    ok([r["detail"] for r in c.execute("SELECT detail FROM activity")] == ["ny"], "aktivitet: nyare rader finns kvar")
 print(f"\n{len(fails)} fel")
 sys.exit(1 if fails else 0)

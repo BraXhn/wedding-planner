@@ -26,6 +26,7 @@ Starlette (inte FastAPI) + Jinja2 + SQLite. Kryptot (scrypt, TOTP, tokens) bygge
 - `app/passkeys.py` – WebAuthn (bara ES256, ingen attestering, UV krävs); utmaningarna hålls i minnet och förbrukas alltid vid första försöket. Rutterna ligger i `routes_account.py`.
 - `app/routes_vendors.py` – delat körschema `/v/{token}` (`vendors.share_token`), PDF-dokument i `DATA_DIR/docs` och betalningsplanen (entitet `payments`). `app/routes_quiz.py` – quiz (`/p/{token}/quiz`, `/r/{token}/quiz`, entitet `quiz`) och minnesboken.
 - Planritningen (`/seating/plan`) sparar bordens läge i procent (`tables.pos_x/pos_y/rot`) och etiketter i inställningen `floor_plan`; positionerna sätts av `app.js` (CSP tillåter inga inline-stilar).
+- `app/activity.py` – aktivitetsloggen (`/aktivitet`, bara admin): `record()` och `record_visit()` (ett besök per halvtimme) anropas från gästportalen, OSA-svaret och inloggningen. Spara aldrig gästers IP-adresser där. Rensas efter 90 dagar av `scheduler.py`.
 - `app/backup.py` – daglig SQLite-kopia i `DATA_DIR/backups` (bakgrundstråd som startas i `lifespan`).
 - `app/routes_*.py` – en modul per område; registreras i `app/main.py` (ordningen spelar roll där specifika sökvägar krockar med `/m/{ent}/...`).
 - `app/templates/`, `app/static/app.js`, `app/static/style.css` – all JS och CSS ligger i filerna (CSP tillåter inget inline).

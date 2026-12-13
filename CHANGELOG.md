@@ -1,6 +1,7 @@
 # Ändringslogg
 
 ## Ej släppt
+- **Aktivitet** (bara administratörer): tidslinje över gästernas besök, OSA-svar och ändringar, och inloggningar. Sparas i 90 dagar; gästernas IP-adresser sparas inte.
 - **Passkeys:** logga in med Face ID/Touch ID i stället för lösenord och engångskod. Läggs till under Konto.
 - **Planritning** under Placering: dra borden dit de står, vrid långbord, lägg till etiketter och skriv ut.
 - **Betalningsplan:** delbetalningar per leverantör med översikt per månad och kategori; obetalda i kalenderprenumerationen.

@@ -59,6 +59,8 @@ async def shared_schedule(request: Request):
             raise HTTPException(404)
         items = [dict(t) for t in c.execute(f"SELECT id, time, title, location, responsible, notes, vendor_id FROM timeline "
                                             f"ORDER BY {TIMELINE_ORDER}")]
+    from .activity import record_visit
+    record_visit("vendor", "Öppnade körschemat", vendor_id=v["id"])
     for t in items:
         t["mine"] = t["vendor_id"] == v["id"]
         if not t["mine"]:
