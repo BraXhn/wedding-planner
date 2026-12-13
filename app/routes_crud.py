@@ -228,6 +228,7 @@ def delete_cleanup(c, ent: str, item_id: int) -> None:
         c.execute("DELETE FROM gift_reservations WHERE guest_id = ?", (item_id,))
         c.execute("DELETE FROM guest_people WHERE guest_id = ?", (item_id,))
         c.execute("DELETE FROM answers WHERE guest_id = ?", (item_id,))
+        c.execute("DELETE FROM activity WHERE guest_id = ?", (item_id,))
         c.execute("UPDATE photos SET guest_id = NULL WHERE guest_id = ?", (item_id,))
     if ent == "wishlist":
         c.execute("DELETE FROM gift_reservations WHERE gift_id = ?", (item_id,))

@@ -8,6 +8,7 @@ from starlette.responses import RedirectResponse
 from starlette.routing import Route
 
 from . import db as dbm
+from .activity import record, record_visit
 from .entities import RIDE_OPTIONS, TIMELINE_ORDER
 from .core import (
     MAX_UPLOAD_MB, TOKEN_RE, client_ip, flag, get_session, get_settings, log, normalize_swish, parse_date, public_base, public_rate_limit, read_form, render, speech_token,
@@ -19,6 +20,10 @@ from .questions import answers_for, enabled_questions, parse_answers, save_answe
 from .routes_mail import notify_couple
 from .security import RateLimiter, normalize_code
 from .routes_photos import GREETING_MAX, GREETING_RESULTS, active_challenges, handle_upload, save_greeting, saved_count, serve_photo, visible_photos
+
+
+VISIT_SECTIONS = {"": "OSA-sidan", "info": "Information", "gifts": "Önskelistan", "photos": "Bilder",
+                  "tidskapsel": "Tidskapseln", "quiz": "Quizet", "brollop.ics": "Lade till i kalendern", "halsning": "Gästboken"}
 
 
 def guest_by_token(request: Request):
@@ -33,6 +38,9 @@ def guest_by_token(request: Request):
     if not g["opened_at"] and not get_session(request):  # er egen förhandstitt som inloggad räknas inte
         with dbm.db() as c:
             c.execute("UPDATE guests SET opened_at = datetime('now') WHERE id = ? AND opened_at IS NULL", (g["id"],))
+    section = request.url.path.rstrip("/").split(token, 1)[-1].lstrip("/").split("/")[0]
+    if section != "img" and not get_session(request):  # bilderna på sidan är inga egna besök
+        record_visit("visit", VISIT_SECTIONS.get(section, "Gästportalen"), guest_id=g["id"])
     return g
 
 
@@ -178,6 +186,8 @@ async def rsvp(request: Request):
             save_answers(c, g["id"], new_answers)
         sync_speech_from_guest(c, g["id"])
     log.info("rsvp guest_id=%s answer=%s count=%s", g["id"], answer, count)
+    record("rsvp", ("Ändrade svaret: " if g["rsvp"] != "pending" else "Svarade: ")
+           + (f"kommer ({count} av {g['invited_count'] or 1})" if answer == "yes" else "kommer inte"), guest_id=g["id"])
     _notify_rsvp(request, g, answer, count, new_people, speech, song, message,
                  [(q["label"], new_answers[q["id"]]) for q in questions if new_answers and new_answers.get(q["id"])])
     return RedirectResponse(f"/r/{g['rsvp_token']}?ok=1", 303)

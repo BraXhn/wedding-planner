@@ -19,6 +19,11 @@ def run_jobs(log) -> None:
     except Exception as e:  # noqa: BLE001 – jobbet får aldrig döda tråden
         log.error("backup_failed error=%s: %s", type(e).__name__, e)
     try:
+        from .activity import purge
+        purge()
+    except Exception as e:  # noqa: BLE001
+        log.error("activity_purge_failed error=%s: %s", type(e).__name__, e)
+    try:
         week = digest_due(dt.datetime.now())
         if week:
             subject, body = build_digest(get_settings().get("app_url", ""))

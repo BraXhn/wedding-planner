@@ -27,6 +27,7 @@
   </div>
   <p class="muted small">Gästen svarar på OSA, ser information, önskelistan och kan ladda upp bilder.
   {% if item.opened_at %}Öppnade länken första gången {{ item.opened_at }} (UTC).{% else %}Har inte öppnat länken än.{% endif %}
+  {% if user.role == 'admin' %}<a href="/aktivitet?gast={{ item.id }}">Visa aktivitet</a>.{% endif %}
   {% if item.rsvp_at %}Svarade senast {{ item.rsvp_at }} (UTC).{% endif %}
   {% if item.invite_sent_at %}Inbjudan mejlad {{ item.invite_sent_at[:10] }}.{% endif %}
   {% if item.reminder_sent_at %}Påminnelse mejlad {{ item.reminder_sent_at[:10] }}.{% endif %}</p>

@@ -11,6 +11,7 @@ from starlette.routing import Route
 
 from . import db as dbm
 from . import passkeys as pk
+from .activity import record
 from .core import (
     APP_PATH, LOGIN_IP, LOGIN_USER, ROLES, auth, client_ip, create_session, csrf_form, csrf_header, public_rate_limit, templates,
     cookie_name, cookie_secure, get_session, log, public_base, read_form, render, safe_log, set_session_cookie,
@@ -61,6 +62,7 @@ async def login(request: Request):
             LOGIN_IP.hit(ip)
             LOGIN_USER.hit(ukey)
             log.warning("login_failed ip=%s user=%s", ip, safe_log(username))
+            record("login_failed", f"Lösenord · {ip}", username=safe_log(username))
             return render(request, "login.html", error="Fel användarnamn, lösenord eller kod.", status=401,
                           next=_safe_next(form.get("next")))
 
@@ -73,6 +75,7 @@ async def login(request: Request):
 
     LOGIN_USER.reset(ukey)
     log.info("login_ok ip=%s user=%s", ip, safe_log(username))
+    record("login", f"Lösenord · {ip}", username=u["username"])
     resp = RedirectResponse("/account" if u["must_change_pw"] else (_safe_next(form.get("next")) or "/"), 303)
     set_session_cookie(resp, token, request)
     return resp
@@ -141,6 +144,7 @@ async def passkey_login_finish(request: Request):
         except pk.PasskeyError as e:
             LOGIN_IP.hit(ip)
             log.warning("passkey_login_failed ip=%s reason=%s", ip, e)
+            record("login_failed", f"Passkey · {ip}", username=row["username"] if row else None)
             return JSONResponse({"error": "Passkeyn kunde inte användas. Logga in med lösenord i stället."}, 401)
         c.execute("UPDATE passkeys SET sign_count = ?, last_used_at = datetime('now') WHERE id = ?", (count, row["id"]))
         old = request.cookies.get(cookie_name(request))
@@ -148,6 +152,7 @@ async def passkey_login_finish(request: Request):
             c.execute("DELETE FROM sessions WHERE token_hash = ?", (token_hash(old),))
         token = create_session(c, row["user_id"])
     log.info("login_ok ip=%s user=%s method=passkey", ip, row["username"])
+    record("login", f"Passkey · {ip}", username=row["username"])
     resp = JSONResponse({"ok": True, "next": "/account" if row["must_change_pw"] else (_safe_next(data.get("next")) or "/")})
     set_session_cookie(resp, token, request)
     return resp

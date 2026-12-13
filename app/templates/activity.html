@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Aktivitet · {{ super() }}{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Aktivitet{% if guest %} <small class="muted">{{ guest.name }}</small>{% endif %}</h1></div>
+<p class="hint">Gästernas besök i portalen (högst ett per halvtimme), OSA-svar och inloggningar. Sparas i {{ retention }} dagar och syns bara för administratörer. Gästernas IP-adresser sparas inte.</p>
+<p class="filters">{% for key, label in filters %}<a class="chip {{ 'on' if flt == key }}" href="/aktivitet?f={{ key }}{% if guest %}&gast={{ guest.id }}{% endif %}">{{ label }}</a> {% endfor %}
+  {% if guest %}<a class="chip" href="/aktivitet?f={{ flt }}">✕ Alla gäster</a>{% endif %}</p>
+{% for day, rows in days %}
+<section class="card">
+  <h2>{{ sv_date(day) }}</h2>
+  <ol class="day-list activity">
+    {% for r in rows %}<li class="act-{{ r.kind }}"><b>{{ r.time }}</b><span>
+      <span class="pill {{ {'rsvp': 'yes', 'login_failed': 'no', 'login': 'pending'}.get(r.kind, '') }}">{{ r.label }}</span>
+      {% if r.guest_id %}{% if r.guest %}<a href="/m/guests/{{ r.guest_id }}">{{ r.guest }}</a> <a class="small muted" href="/aktivitet?gast={{ r.guest_id }}">bara denna gäst</a>{% else %}<span class="muted">(borttagen gäst)</span>{% endif %}{% endif %}
+      {% if r.vendor_id %}{{ r.vendor or '(borttagen leverantör)' }}{% endif %}
+      {% if r.username %}<strong>{{ r.username }}</strong>{% endif %}
+      {% if r.detail %}<small class="muted">{{ r.detail }}</small>{% endif %}</span></li>{% endfor %}
+  </ol>
+</section>
+{% else %}
+<div class="card empty"><p class="muted">Ingen aktivitet att visa än.</p></div>
+{% endfor %}
+{% if more %}<p class="center"><a class="btn" href="/aktivitet?f={{ flt }}{% if guest %}&gast={{ guest.id }}{% endif %}&fore={{ more }}">Visa äldre</a></p>{% endif %}
+{% endblock %}

@@ -863,6 +863,39 @@ ok(req(a, f"/account/passkey/{kid}/ta-bort", {"csrf": c})[0] == 404 and req(t, f
 req(t, f"/account/passkey/{kid}/ta-bort", {"csrf": c3}); dev.count = 9
 ch = pj(client(), "/login/passkey/start", {})[1]["challenge"]
 ok(not q("SELECT 1 FROM passkeys") and pj(client(), "/login/passkey/finish", dev.get(ch))[0] == 401, "passkey: borttagen nyckel fungerar inte längre")
+
+# ---------------------------------------------------------------- aktivitet
+gL = add_guest("Logg <Lisa>", 2)
+req(a, f"/r/{gL[1]}")
+ok(not q("SELECT 1 FROM activity WHERE guest_id=?", gL[0]), "aktivitet: er egen förhandstitt loggas inte")
+req(client(), f"/r/{gL[1]}"); req(client(), f"/r/{gL[1]}/info"); req(client(), f"/r/{gL[1]}/photos")
+vis = q("SELECT detail FROM activity WHERE guest_id=? AND kind='visit'", gL[0])
+ok(len(vis) == 1 and vis[0][0] == "OSA-sidan", "aktivitet: ett besök per halvtimme och gäst")
+DB.execute("UPDATE activity SET at = datetime('now', '-45 minutes') WHERE guest_id=?", (gL[0],)); DB.commit()
+req(client(), f"/r/{gL[1]}/info")
+ok(len(q("SELECT 1 FROM activity WHERE guest_id=? AND kind='visit'", gL[0])) == 2, "aktivitet: nytt besök efter en halvtimme")
+req(client(), f"/r/{gL[1]}", {"answer": "yes", "name_1": "Lisa", "coming_1": "on"}, follow=False)  # följda redirects tappar X-Forwarded-For
+req(client(), f"/r/{gL[1]}", {"answer": "no"}, follow=False)
+rs = [x[0] for x in q("SELECT detail FROM activity WHERE guest_id=? AND kind='rsvp' ORDER BY id", gL[0])]
+ok(rs == ["Svarade: kommer (1 av 2)", "Ändrade svaret: kommer inte"], f"aktivitet: OSA-svar och ändringar loggas ({rs})")
+req(client(), "/login", {"username": "tmaster", "password": "helt-fel-losenord"})
+req(client(), "/login", {"username": "tmaster", "password": "Talare-Skål-Tårta-77"})
+lg = [tuple(x) for x in q("SELECT kind, username FROM activity WHERE kind LIKE 'login%' ORDER BY id DESC LIMIT 2")]
+ok(lg == [("login", "tmaster"), ("login_failed", "tmaster")], "aktivitet: inloggningar och misslyckade försök loggas")
+ok(not q("SELECT 1 FROM activity WHERE guest_id IS NOT NULL AND detail LIKE '%10.9.9.9%'") and not q("SELECT 1 FROM activity WHERE kind IN ('visit','rsvp') AND detail LIKE '%127.0.0.1%'"),
+   "aktivitet: gästernas IP-adresser sparas inte")
+h = html(req(a, "/aktivitet"))
+ok("Logg &lt;Lisa&gt;" in h and "<Lisa>" not in h and "Ändrade svaret: kommer inte" in h and "Misslyckad inloggning" in h, "aktivitet: tidslinjen visas (escapat)")
+h = html(req(a, f"/aktivitet?gast={gL[0]}&f=rsvp"))
+ok("Svarade: kommer (1 av 2)" in h and "OSA-sidan" not in h and "tmaster" not in h, "aktivitet: filter per gäst och typ")
+ok("Inloggning" in html(req(a, "/aktivitet?f=logins")) and "Logg &lt;Lisa&gt;" not in html(req(a, "/aktivitet?f=logins")), "aktivitet: filter för inloggningar")
+ok(req(a, "/aktivitet?f=<script>&gast=abc&fore=x")[0] == 200, "aktivitet: konstiga parametrar ger ingen krasch")
+ok(req(t, "/aktivitet")[0] == 403 and req(v, "/aktivitet")[0] == 403 and req(client(), "/aktivitet", follow=False)[0] == 303,
+   "aktivitet: bara administratörer")
+ok("/aktivitet" in html(req(a, "/")) and "/aktivitet" not in html(req(v, "/")) and "Visa aktivitet" in html(req(a, f"/m/guests/{gL[0]}")),
+   "aktivitet: länk i menyn och på gästen, bara för admin")
+req(a, f"/m/guests/{gL[0]}/delete", {"csrf": c})
+ok(not q("SELECT 1 FROM activity WHERE guest_id=?", gL[0]), "aktivitet: raderas med gästen")
 req = _req
 
 # ---------------------------------------------------------------- säkerhetskopior

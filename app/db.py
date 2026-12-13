@@ -98,6 +98,16 @@ CREATE TABLE IF NOT EXISTS push_subs (
     auth TEXT NOT NULL,
     created_at TEXT DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS activity (
+    id INTEGER PRIMARY KEY,
+    at TEXT NOT NULL DEFAULT (datetime('now')),
+    kind TEXT NOT NULL,
+    guest_id INTEGER,
+    vendor_id INTEGER,
+    username TEXT,
+    detail TEXT
+);
+CREATE INDEX IF NOT EXISTS activity_guest ON activity(guest_id, kind, at);
 CREATE TABLE IF NOT EXISTS passkeys (
     id INTEGER PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
